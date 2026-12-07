@@ -2,9 +2,9 @@
  'use strict';
  const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const key=x=>String(x||'').normalize('NFC').toLowerCase().trim();
- function create(index,load){
+ function create(index,load,supplement){
   const pending=new Map();
-  async function lookup(token){const k=key(token);if(!index||!Object.hasOwn(index.index,k))return null;const [file,n]=index.index[k];
+  async function lookup(token){const k=key(token);if(!index||!Object.hasOwn(index.index,k)){const row=supplement?.rows && Object.hasOwn(supplement.rows,k)?supplement.rows[k]:null;return row?{row:JSON.parse(JSON.stringify(row)),source:supplement.source}:null;}const [file,n]=index.index[k];
    if(!pending.has(file)){const p=Promise.resolve().then(()=>load(file,index.version)).then(rows=>{if(!Array.isArray(rows))throw Error('Invalid source chunk');return rows;}).catch(e=>{pending.delete(file);throw e;});pending.set(file,p);}
    const rows=await pending.get(file),row=rows[n];if(row?.key!==k)throw Error('Source entry mismatch');return {row:JSON.parse(JSON.stringify(row)),source:index.source};
   }
@@ -21,6 +21,6 @@
   const script=document.createElement('script'),id=version+'/'+file;const timer=setTimeout(()=>finish(Error('Source timeout')),15000);
   function finish(error,rows){clearTimeout(timer);waiting.delete(id);script.remove();error?reject(error):resolve(rows);}
   waiting.set(id,rows=>finish(null,rows));script.onerror=()=>finish(Error('Source unavailable'));script.src=new URL('data/source-lexicon/'+id,base).href;document.head.appendChild(script);
- }));
+ }),root.PASSATO_SOURCE_SUPPLEMENT);
  api.lookup=store.lookup;api.receive=(version,file,rows)=>waiting.get(version+'/'+file)?.(rows);root.PASSATO_SOURCE_LEXICON=api;
 })(typeof window==='undefined'?globalThis:window);

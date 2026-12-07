@@ -274,7 +274,7 @@ const simulatedTeacherProvider = {
   id: "simulated-italian-teacher-v1",
   label: "Simulated Italian teacher",
   kind: "simulation",
-  revision: 3,
+  revision: 4,
   explain(request) {
     return simulateTeacherResponse(request);
   }
@@ -299,7 +299,6 @@ let learningReady = null;
 let learningStorageIssue = '';
 let speechSettings = loadSpeechSettings();
 let readingPositions = loadReadingPositions();
-let breakdownMode = false; // Each session starts with the quick dictionary.
 let activeBreakdownSelection = null;
 let pendingUrlPreview = null;
 let teacherNotes = loadTeacherNotes();
@@ -366,13 +365,6 @@ function saveReadingPositions() {
   localStorage.setItem("prototype03ReadingPositions", JSON.stringify(readingPositions));
 }
 
-function loadBreakdownMode() {
-  return localStorage.getItem("prototype04BreakdownMode") !== "off";
-}
-
-function saveBreakdownMode() {
-  localStorage.setItem("prototype04BreakdownMode", breakdownMode ? "on" : "off");
-}
 
 function loadTeacherNotes() {
   try {
@@ -2996,7 +2988,6 @@ function renderReader() {
           </label>
           <button class="page-nav-button" id="nextButton" type="button" aria-label="Next page" title="Next page" ${activeSectionIndex >= sections.length - 1 ? "disabled" : ""}>&#8594;</button>
         </nav>
-        <button class="breakdown-toggle ${breakdownMode ? "is-active" : ""}" id="breakdownToggle" type="button" aria-pressed="${breakdownMode}">Teacher</button>
         <div class="audio-reader-controls" aria-label="Italian audio reader">
           <button class="audio-icon-button" id="speechToggleButton" type="button" aria-label="Start audio reader" title="Read aloud">&#9654;</button>
           <button class="audio-icon-button" id="speechStopButton" type="button" aria-label="Stop audio reader" title="Stop">&#9632;</button>
@@ -3016,6 +3007,7 @@ function renderReader() {
           <span class="saved-place-status" id="savedPlaceStatus">Place not saved</span>
         </div>
         <div class="reader-display-controls">
+          ${renderHighlightSettings()}
           <label>
             <span>Text</span>
             <input id="textScaleInput" type="range" min="0.9" max="1.22" step="0.04" value="${readerSettings.textScale}" />
@@ -3034,7 +3026,6 @@ function renderReader() {
   appEl.querySelector("#previousButton").addEventListener("click", () => setSection(activeSectionIndex - 1));
   appEl.querySelector("#nextButton").addEventListener("click", () => setSection(activeSectionIndex + 1));
   appEl.querySelector("#pageSelect").addEventListener("change", (event) => setSection(Number(event.target.value)));
-  appEl.querySelector("#breakdownToggle").addEventListener("click", toggleBreakdownMode);
   appEl.querySelector("#textScaleInput").addEventListener("input", updateTextScale);
   appEl.querySelector("#lineHeightInput").addEventListener("input", updateLineHeight);
   appEl.querySelector("#speechToggleButton").addEventListener("click", toggleSpeechReader);
@@ -3046,17 +3037,15 @@ function renderReader() {
   });
   updateSpeechControls();
 
-  for (const token of appEl.querySelectorAll(".word-token")) {
-    token.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const rowIndex = Number(token.dataset.row);
-      const sentenceIndex = activeAnalysis.rows[rowIndex]?.sentenceIndex;
-      if (Number.isInteger(sentenceIndex)) {
+  for (const token of appEl.querySelectorAll('.word-token')) {
+    bindReaderTarget(token,()=>{
+      const rowIndex=Number(token.dataset.row), sentenceIndex=activeAnalysis.rows[rowIndex]?.sentenceIndex;
+      if(Number.isInteger(sentenceIndex)) {
         selectSpeechSentence(sentenceIndex);
-        saveActiveReadingPosition(sentenceIndex, { source: "word-selected" });
+        saveActiveReadingPosition(sentenceIndex,{source:'word-selected'});
       }
-      showWordLens(rowIndex, token);
-    });
+      showWordLens(rowIndex,token);
+    },'#wordLens');
   }
   for (const chip of appEl.querySelectorAll(".friction-chip")) {
     chip.addEventListener("click", () => {
@@ -3064,27 +3053,56 @@ function renderReader() {
       showWordLens(rowIndex);
     });
   }
-  for (const sentence of appEl.querySelectorAll(".sentence-span")) {
-    sentence.addEventListener("click", () => {
-      const sentenceIndex = Number(sentence.dataset.sentence);
-      selectSpeechSentence(sentenceIndex);
-      saveActiveReadingPosition(sentenceIndex, { source: "sentence-selected" });
-      if (breakdownMode) showBreakdown("sentence", sentenceIndex, sentence);
-      else showEmojiLens(sentenceIndex, sentence);
-    });
-    sentence.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" && event.key !== " ") return;
-      event.preventDefault();
-      const sentenceIndex = Number(sentence.dataset.sentence);
-      selectSpeechSentence(sentenceIndex);
-      saveActiveReadingPosition(sentenceIndex, { source: "sentence-selected" });
-      if (breakdownMode) showBreakdown("sentence", sentenceIndex, sentence);
-      else showEmojiLens(sentenceIndex, sentence);
-    });
-  }
 
+  bindHighlightSettings();
   restoreActiveReadingPosition();
 
+}
+
+const defaultHighlightColors={word:'#9de2cd',sentence:'#e6aabd'};
+function loadHighlightColors(){try{const saved=JSON.parse(localStorage.getItem('passato-highlight-colors-v1')||'{}');return Object.fromEntries(Object.entries(defaultHighlightColors).map(([key,value])=>[key,/^#[0-9a-f]{6}$/i.test(saved?.[key])?saved[key]:value]));}catch{return {...defaultHighlightColors};}}
+function applyHighlightColors(colors){
+  for(const [key,color] of Object.entries(colors)) {
+    document.documentElement.style.setProperty('--highlight-'+key,color);
+    // Choose text contrast for the full-strength highlight background.
+    const rgb=color.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+    const luminance=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+    document.documentElement.style.setProperty('--highlight-'+key+'-ink',luminance>.179?'#101010':'#ffffff');
+  }
+}
+function renderHighlightSettings(){const colors=loadHighlightColors();return '<details class="highlight-settings"><summary><span aria-hidden="true">◉</span> Appearance</summary><div class="highlight-settings-body"><strong>Highlight colors</strong>'+Object.entries(colors).map(([key,value])=>'<div class="highlight-color-row"><label>'+ (key==='word'?'Words':'Sentences')+' <input type="color" data-highlight="'+key+'" value="'+value+'"></label><input aria-label="'+key+' highlight hex code" data-highlight-hex="'+key+'" value="'+value+'" maxlength="7" spellcheck="false"></div>').join('')+'<p>Use #RRGGBB. Text contrast adjusts automatically.</p><button type="button" data-highlight-reset>Restore defaults</button><p class="highlight-status" role="status"></p></div></details>';}
+function bindHighlightSettings(){
+  const root=appEl.querySelector('.highlight-settings');if(!root)return;
+  let colors=loadHighlightColors();applyHighlightColors(colors);
+  const save=()=>{applyHighlightColors(colors);try{localStorage.setItem('passato-highlight-colors-v1',JSON.stringify(colors));root.querySelector('.highlight-status').textContent='Colors saved on this device.';}catch{root.querySelector('.highlight-status').textContent='Colors applied for now; could not save on this device.';}};
+  for(const input of root.querySelectorAll('[data-highlight]'))input.addEventListener('input',()=>{colors[input.dataset.highlight]=input.value;const hex=root.querySelector('[data-highlight-hex="'+input.dataset.highlight+'"]');hex.value=input.value;hex.removeAttribute('aria-invalid');save();});
+  for(const input of root.querySelectorAll('[data-highlight-hex]'))input.addEventListener('input',()=>{if(!/^#[0-9a-f]{6}$/i.test(input.value)){input.setAttribute('aria-invalid','true');root.querySelector('.highlight-status').textContent='Enter six hexadecimal digits after #.';return;}input.removeAttribute('aria-invalid');colors[input.dataset.highlightHex]=input.value;root.querySelector('[data-highlight="'+input.dataset.highlightHex+'"]').value=input.value;save();});
+  root.querySelector('[data-highlight-reset]').addEventListener('click',()=>{colors={...defaultHighlightColors};for(const input of root.querySelectorAll('[data-highlight],[data-highlight-hex]')){input.value=colors[input.dataset.highlight||input.dataset.highlightHex];input.removeAttribute('aria-invalid');}save();});
+}
+
+// Pointer events remain native: long-press selection and scrolling must not open help.
+function bindReaderTarget(target,activate,panelSelector) {
+  let gesture=null, suppressClick=false;
+  target.addEventListener('pointerdown',event=>{
+    suppressClick=false;gesture={x:event.clientX,y:event.clientY,at:Date.now(),touch:event.pointerType==='touch'};
+  });
+  target.addEventListener('pointermove',event=>{
+    if(gesture && Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>10)suppressClick=true;
+  });
+  target.addEventListener('pointercancel',()=>{suppressClick=true;gesture=null;});
+  target.addEventListener('contextmenu',()=>{suppressClick=true;});
+  target.addEventListener('click',event=>{
+    event.stopPropagation();
+    const selected=window.getSelection?.();
+    if(suppressClick || (gesture?.touch && Date.now()-gesture.at>450) || (selected && !selected.isCollapsed)) {gesture=null;return;}
+    gesture=null;activate();
+  });
+  target.addEventListener('keydown',event=>{
+    if(event.key!=='Enter' && event.key!==' ')return;
+    event.preventDefault();event.stopPropagation();if(event.repeat)return;
+    gesture=null;suppressClick=false;activate();
+    appEl.querySelector(panelSelector+' .lens-close')?.focus({preventScroll:true});
+  });
 }
 
 function renderSectionText(text, rows, sentences = []) {
@@ -3096,7 +3114,7 @@ function renderSectionText(text, rows, sentences = []) {
     if (sentenceIndex === activeSentence || sentenceIndex < 0) return;
     closeSentence();
     activeSentence = sentenceIndex;
-    html += `<span class="sentence-span" role="button" tabindex="0" data-sentence="${sentenceIndex}">`;
+    html += `<span class="sentence-span" id="reader-sentence-${sentenceIndex}" data-sentence="${sentenceIndex}">`;
   }
 
   function closeSentence() {
@@ -3113,7 +3131,7 @@ function renderSectionText(text, rows, sentences = []) {
       row.known ? "" : "is-friction",
       row.contextMarker ? "is-context-marker" : ""
     ].filter(Boolean).join(" ");
-    html += `<button class="${className}" type="button" data-row="${index}">${escapeHtml(row.token)}</button>`;
+    html += `<span class="${className}" role="button" tabindex="0" data-row="${index}" aria-label="Look up ${escapeHtml(row.token)}" aria-controls="wordLens" aria-expanded="false">${escapeHtml(row.token)}</span>`;
     cursor = row.index + row.token.length;
     const sentence = sentences[row.sentenceIndex];
     const nextRow = rows[index + 1];
@@ -3143,12 +3161,69 @@ function renderFrictionChip(row) {
   `;
 }
 
+function enumerateFrequencyCandidates(row) {
+  const analysis=row?.lemmaMatch;
+  const result={status:'not-applicable',surface:row?.token||'',originalLemma:row?.lemma||'',method:analysis?.method||null,candidates:[]};
+  if(analysis?.method!=='frequency-direct')return result;
+  if(analysis.ambiguity?.isAmbiguous!==false){result.status='ambiguous-or-unassessed';return result;}
+  const surface=exactItalianKey(row.token);
+  // Small regular plural proposals, never arbitrary final-letter deletion.
+  const endings=surface.endsWith('i') ? ['o','e'] : surface.endsWith('e') ? ['a'] : [];
+  if(surface.length<4 || !endings.length){result.status='no-supported-pattern';return result;}
+  for(const ending of endings){
+    const lemma=surface.slice(0,-1)+ending,entry=dictionary.get(lemma);
+    if(!entry || !['noun','adjective'].includes(entry.pos) || !entry.meaning?.trim())continue;
+    const ambiguity=ambiguityForLemma(lemma,[]);
+    result.candidates.push({lemma,rule:surface.slice(-1)+' → '+ending,status:'lexically-attested-candidate',confidence:'unassessed',
+      ambiguity:JSON.parse(JSON.stringify(ambiguity)),evidence:{provider:'existing-core-dictionary',headword:entry.lemma||lemma,pos:entry.pos,meaning:entry.meaning,note:entry.note||'',reviewStatus:'not-established'},
+      interpretation:{status:'unresolved',selectedSenseId:null,selectedPos:null}});
+  }
+  result.status=result.candidates.length>1?'multiple-candidates':result.candidates.length?'candidate-available':'no-lexical-evidence';
+  return result;
+}
 function lexicalEvidenceForRow(row, fallbackMeaning = '') {
-  return window.PASSATO_REVIEWED_WORD_LENS?.resolve(window.PASSATO_REVIEWED_VERBS, row.token, fallbackMeaning) || {
+  const evidence=window.PASSATO_REVIEWED_WORD_LENS?.resolve(window.PASSATO_REVIEWED_VERBS, row.token, fallbackMeaning, row.lemmaMatch) || {
     schemaVersion: 1, token: row.token, match: 'legacy-fallback', generalMeaning: fallbackMeaning,
     interpretation: { status: 'unresolved', selectedSenseId: null, selectedPos: null },
     reviewed: null, fallback: { meaning: fallbackMeaning, reviewStatus: 'not-established' }
   };
+  // Accepted reviewed surface/candidate guidance keeps priority. Extra navigation never changes identity.
+  const morphology=evidence.reviewed ? {status:'reviewed-entry-precedence',candidates:[]} : enumerateFrequencyCandidates(row);
+  const candidates=[...morphology.candidates];
+  if(!evidence.reviewed && evidence.lookup?.candidateStatus==='no-reviewed-entry') {
+    const lemma=evidence.lookup.candidate,entry=dictionary.get(lemma);
+    candidates.push({lemma,rule:evidence.lookup.method,status:'resolved-candidate',confidence:evidence.lookup.confidence,
+      evidence:{provider:'existing-analysis',pos:entry?.pos||'unassessed',meaning:entry?.meaning||'',note:evidence.lookup.note||''}});
+  }
+  if(!evidence.reviewed) for(const candidate of (window.PASSATO_SOURCE_SUPPLEMENT?.candidates && Object.hasOwn(window.PASSATO_SOURCE_SUPPLEMENT.candidates,exactItalianKey(row.token)) ? window.PASSATO_SOURCE_SUPPLEMENT.candidates[exactItalianKey(row.token)] : [])) {
+    candidates.push({lemma:candidate.headword,rule:candidate.relation,status:'optional-reference-checked',confidence:'unassessed',
+      evidence:{provider:'AI reference-checked relation',pos:'unassessed',meaning:'',note:'Optional dictionary exploration; no contextual meaning selected.'},relationEvidence:candidate});
+  }
+  const uniqueCandidates=[...new Map(candidates.map(candidate=>[candidate.lemma,candidate])).values()];
+  const dictionaryNavigation=uniqueCandidates.map(candidate=>({...candidate,
+    reviewedAvailable:Boolean(window.PASSATO_REVIEWED_WORD_LENS?.lookup(window.PASSATO_REVIEWED_VERBS,candidate.lemma)),
+    sourceAvailable:Boolean(window.PASSATO_SOURCE_INDEX?.index && Object.hasOwn(window.PASSATO_SOURCE_INDEX.index,exactItalianKey(candidate.lemma)) || (window.PASSATO_SOURCE_SUPPLEMENT?.rows && Object.hasOwn(window.PASSATO_SOURCE_SUPPLEMENT.rows,exactItalianKey(candidate.lemma))))}));
+  return {...evidence,morphology,dictionaryNavigation};
+}
+function renderFrequencyCandidates(evidence){
+  const candidates=evidence.dictionaryNavigation;if(!candidates?.length)return '';
+  return '<details class="frequency-candidates"><summary>'+ (candidates.length>1?'Possible base forms · unresolved':'Possible base form: '+escapeHtml(candidates[0].lemma))+'</summary><p>From <strong>'+escapeHtml(evidence.token)+'</strong>. The relationship and meaning in this sentence are not confirmed. Your word history stays under the original analysis.</p>'+candidates.map((candidate,index)=>'<section><strong>'+escapeHtml(candidate.lemma)+'</strong><p>'+escapeHtml(candidate.evidence.meaning)+'</p><small>'+escapeHtml(candidate.evidence.provider)+' · '+escapeHtml(candidate.evidence.pos)+' · '+escapeHtml(candidate.rule)+' · candidate confidence '+escapeHtml(candidate.confidence)+'</small><p>'+escapeHtml(candidate.evidence.note)+'</p>'+(candidate.reviewedAvailable || candidate.sourceAvailable ? '<button type="button" data-frequency-candidate="'+index+'">'+(candidate.reviewedAvailable?'Explore reviewed entry':'Explore source dictionary')+' · '+escapeHtml(candidate.lemma)+'</button>' : '<p>No additional entry is bundled for this candidate. The original lookup remains available.</p>')+'<div data-frequency-result="'+index+'" aria-live="polite"></div></section>').join('')+'</details>';
+}
+
+function bindFrequencyCandidates(lens,evidence){
+  for(const button of lens.querySelectorAll('[data-frequency-candidate]'))button.addEventListener('click',async()=>{
+    const candidate=evidence.dictionaryNavigation[Number(button.dataset.frequencyCandidate)],slot=lens.querySelector('[data-frequency-result="'+button.dataset.frequencyCandidate+'"]');
+    const request=lens.sourceRequest;button.disabled=true;slot.textContent='Loading dictionary details…';
+    try {
+      const reviewed=window.PASSATO_REVIEWED_WORD_LENS?.lookup(window.PASSATO_REVIEWED_VERBS,candidate.lemma);
+      const source=reviewed?null:await window.PASSATO_SOURCE_LEXICON?.lookup(candidate.lemma);
+      if(lens.hidden || lens.sourceRequest!==request)return;
+      slot.innerHTML='<p><strong>'+escapeHtml(candidate.lemma)+'</strong> · explored from <strong>'+escapeHtml(evidence.token)+'</strong>. Grammatical relationship unresolved.</p>' + (reviewed ? '<p>Reviewed entry for the candidate; the connection to this surface remains unconfirmed.</p><dl>'+window.PASSATO_REVIEWED_WORD_LENS.meaning(reviewed)+window.PASSATO_REVIEWED_WORD_LENS.notes(reviewed)+'</dl>'+window.PASSATO_REVIEWED_WORD_LENS.evidence(reviewed,{meaning:candidate.evidence.meaning})
+        : source ? '<p>Source entry for a possible base form; no sentence sense selected.</p><dl>'+window.PASSATO_SOURCE_LEXICON.render(source)+'</dl>' : '<p>No additional entry is bundled for this candidate. The original lookup remains available.</p>');
+      for(const link of slot.querySelectorAll('[data-license-url]'))link.addEventListener('click',()=>openProjectSource(link.dataset.licenseUrl));
+    }catch{if(!lens.hidden && lens.sourceRequest===request)slot.textContent='Additional dictionary details unavailable. The original lookup remains available.';}
+    finally{button.disabled=false;}
+  });
 }
 
 function wordEvidenceForBreakdown(row) {
@@ -3250,7 +3325,7 @@ function renderBreakdownPhrase(phrase) {
 function renderBreakdownLexicalEvidence(lexical) {
   const reviewed = lexical?.reviewed;
   if (!reviewed) return '';
-  return '<details class="breakdown-details"><summary>Reviewed meaning guide and sources</summary><dl>'
+  return (lexical.lookup?.note ? '<p class="lemma-candidate-note">'+escapeHtml(lexical.lookup.note)+'</p>' : '') + '<details class="breakdown-details"><summary>Reviewed meaning guide and sources</summary><dl>'
     + window.PASSATO_REVIEWED_WORD_LENS.notes(reviewed) + '</dl>'
     + '<p>' + escapeHtml(reviewed.source.attribution) + ' · ' + escapeHtml(reviewed.license.identifier)
     + ' · Snapshot ' + escapeHtml(reviewed.source.date) + '</p>'
@@ -3326,6 +3401,8 @@ function teacherLexicalGuides(request) {
     lemmaCandidate: item.lemmaCandidate,
     lemmaMatch: item.lemmaMatch || {label: 'unassessed', confidence: null},
     generalMeaning: item.evidence.generalMeaning,
+    match: item.evidence.match,
+    lookup: JSON.parse(JSON.stringify(item.evidence.lookup || null)),
     reviewed: JSON.parse(JSON.stringify(item.evidence.reviewed)),
     uncertainty: {
       lemma: 'candidate-only', partOfSpeech: 'unresolved',
@@ -3344,9 +3421,12 @@ function simulateTeacherResponse(request) {
 
   if (guides.length && request.scope === "word") {
     const guide = guides[0];
-    english = 'Reviewed guidance for “' + guide.token + '”: ' + guide.generalMeaning
+    const candidate = guide.match === 'supported-lemma-candidate';
+    english = (candidate
+      ? 'Reviewed guidance for candidate headword “' + guide.lookup.matchedHeadword + '” (possible form: “' + guide.token + '”): '
+      : 'Reviewed guidance for “' + guide.token + '”: ') + guide.generalMeaning
       + '. This does not select its meaning or grammatical use in this sentence.';
-    italian = 'La guida riporta usi generali della parola. La frase serve a distinguere il significato e la funzione grammaticale; qui non sono ancora stati scelti.';
+    italian = (candidate ? 'La forma “' + guide.token + '” potrebbe rimandare al lemma “' + guide.lookup.matchedHeadword + '”. ' : '') + 'La guida riporta usi generali della parola. La frase serve a distinguere il significato e la funzione grammaticale; qui non sono ancora stati scelti.';
     focus = guide.reviewed.groups?.length
       ? 'Compare the separately labeled grammatical uses below before choosing a meaning.'
       : guide.reviewed.notes?.length
@@ -3423,6 +3503,9 @@ function renderTeacherLexicalGuide(guide) {
     + '</strong>: ' + escapeHtml(note.englishMeaning) + ' · <span lang="it">' + escapeHtml(note.italianMeaning)
     + '</span>. ' + escapeHtml(note.text) + '</p>').join('');
   return '<section class="teacher-lexical-guide"><h4>' + escapeHtml(guide.token) + '</h4>'
+    + (guide.match === 'supported-lemma-candidate'
+      ? '<p>Reviewed candidate headword: ' + escapeHtml(guide.lookup.matchedHeadword)
+        + '. “' + escapeHtml(guide.token) + '” is a possible form; this does not confirm its use in this sentence.</p>' : '')
     + (entry.groups?.length ? '<ul>'+entry.groups.map(g=>'<li><strong>'+escapeHtml(g.label?.text||g.pos)+'</strong> ('+escapeHtml(g.pos)+'): '+escapeHtml(g.definition.text)+'</li>').join('')+'</ul>' : '<p>'+escapeHtml(guide.generalMeaning)+'</p>') + '<dl>' + notes + '</dl>' + annotations
     + '<details><summary>What still needs context?</summary><p>Possible lemma: ' + escapeHtml(guide.lemmaCandidate)
     + '. A lemma match does not confirm the grammatical use. No construction has been checked, and no sentence-specific sense has been selected.</p></details>'
@@ -3481,23 +3564,33 @@ function teacherStartingPoint(request) {
 
 // Shared study pane: presentation only; lexical ranking remains unchanged.
 let studyPaneWidth = 390;
+let studyWordRowIndex = null;
 function installStudyPane(panel, view, rowIndex) {
   if (typeof panel.insertAdjacentHTML !== 'function') return;
+  const sentenceView=view==='teacher' && activeBreakdownSelection?.scope==='sentence';
+  if(sentenceView && activeAnalysis.rows[studyWordRowIndex]?.sentenceIndex===activeBreakdownSelection.index)rowIndex=studyWordRowIndex;
+  else studyWordRowIndex=rowIndex;
+  const sentenceIndex=activeAnalysis.rows[rowIndex]?.sentenceIndex;
   panel.querySelector('.lens-sign').insertAdjacentHTML('afterend', `<div class="study-pane-toolbar">
-    <nav aria-label="Study tools"><button type="button" data-study-view="word" aria-pressed="${view==='word'}">Word Lens</button><button type="button" data-study-view="teacher" aria-pressed="${view==='teacher'}">Teacher</button></nav>
+    <nav aria-label="Study tools"><button type="button" data-study-view="word" aria-pressed="${view==='word'}">Word Lens</button><button type="button" data-study-view="teacher" aria-pressed="${view==='teacher' && !sentenceView}">Teacher</button><button type="button" data-study-view="sentence" aria-pressed="${sentenceView}">Sentence help</button></nav>
     <details class="study-pane-layout"><summary>Adjust pane</summary><label class="study-pane-size">Pane width <input aria-label="Study pane width" type="range" min="320" max="560" step="10" value="${studyPaneWidth}"></label></details>
   </div>`);
+  const returnTarget=appEl.querySelector('.word-token[data-row="'+rowIndex+'"]');
+  panel.querySelector('.lens-close').addEventListener('click',()=>returnTarget?.focus({preventScroll:true}));
+  panel.onkeydown=event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();view==='word'?hideWordLens():hideBreakdown();returnTarget?.focus({preventScroll:true});}};
   const layout=appEl.querySelector('.reader-layout');
   layout?.style.setProperty('--study-pane-width',studyPaneWidth+'px');
   panel.querySelector('.study-pane-size input').addEventListener('input',event=>{
     studyPaneWidth=Number(event.target.value);layout?.style.setProperty('--study-pane-width',studyPaneWidth+'px');
-    positionWordLens(panel,null);
+    positionWordLens(panel,returnTarget);
   });
   for(const button of panel.querySelectorAll('[data-study-view]')) button.addEventListener('click',()=>{
-    if(button.dataset.studyView===view)return;
-    if(button.dataset.studyView==='word')showWordLens(rowIndex,null,false);
-    else showBreakdown('word',rowIndex,null,false);
-    appEl.querySelector(button.dataset.studyView==='word'?'#wordLens [data-study-view="word"]':'#breakdownPanel [data-study-view="teacher"]')?.focus();
+    if(button.dataset.studyView===(sentenceView?'sentence':view))return;
+    const anchor=appEl.querySelector('.word-token[data-row="'+rowIndex+'"]');
+    if(button.dataset.studyView==='word')showWordLens(rowIndex,anchor,false);
+    else if(button.dataset.studyView==='sentence')showBreakdown('sentence',sentenceIndex,appEl.querySelector('.sentence-span[data-sentence="'+sentenceIndex+'"]'),false);
+    else showBreakdown('word',rowIndex,anchor,false);
+    appEl.querySelector((button.dataset.studyView==='word'?'#wordLens':'#breakdownPanel')+' [data-study-view="'+button.dataset.studyView+'"]')?.focus({preventScroll:true});
   });
 }
 function simplifyWordLens(lens) {
@@ -3742,7 +3835,7 @@ function showBreakdown(scope, index, anchorEl = null, trackEncounter = true) {
 }
 
 function hideBreakdown() {
-  for (const selected of appEl.querySelectorAll('.is-help-selected')) selected.classList.remove('is-help-selected');
+  for (const selected of appEl.querySelectorAll('.is-help-selected')) { selected.classList.remove('is-help-selected'); selected.setAttribute('aria-expanded','false'); }
   const panel = appEl.querySelector("#breakdownPanel");
   activeBreakdownSelection = null;
   if (!panel) return;
@@ -3751,17 +3844,6 @@ function hideBreakdown() {
   panel.removeAttribute("style");
 }
 
-function toggleBreakdownMode() {
-  breakdownMode = !breakdownMode;
-  saveBreakdownMode();
-  hideBreakdown();
-  hideWordLens();
-  hideEmojiLens();
-  const button = appEl.querySelector("#breakdownToggle");
-  button?.classList.toggle("is-active", breakdownMode);
-  button?.setAttribute("aria-pressed", String(breakdownMode));
-  logInteraction("breakdown_mode_changed", { enabled: breakdownMode });
-}
 
 function showWordLens(rowIndex, anchorEl = null, trackEncounter = true) {
   hideBreakdown();
@@ -3813,7 +3895,8 @@ function showWordLens(rowIndex, anchorEl = null, trackEncounter = true) {
   const sourceRequest = {}; lens.sourceRequest = sourceRequest;
   const knownState = contextInfo ? "Context marker" : row.known ? "Likely familiar" : "Potential friction";
   const matchState = `${row.lemmaMatch.label} / ${confidenceLabel(row.lemmaMatch.confidence)}`;
-  const reviewed = lexicalEvidenceForRow(row, entry.meaning).reviewed;
+  const lexicalMatch = lexicalEvidenceForRow(row, entry.meaning);
+  const reviewed = lexicalMatch.reviewed;
   lens.hidden = false;
   lens.classList.remove("is-idle", "is-floating", "is-sheet");
   lens.removeAttribute("style");
@@ -3829,6 +3912,7 @@ function showWordLens(rowIndex, anchorEl = null, trackEncounter = true) {
       <p>${knownState}</p>
       <h2>${escapeHtml(row.token)}</h2>
     </div>
+    ${lexicalMatch.lookup?.note ? `<p class="lemma-candidate-note">${escapeHtml(lexicalMatch.lookup.note)}</p>` : ""}
     <dl>
       <div><dt>Dictionary form</dt><dd>${escapeHtml(row.lemma)}</dd></div>
       ${reviewed ? window.PASSATO_REVIEWED_WORD_LENS.meaning(reviewed) : `<div data-legacy-meaning><dt>Meaning</dt><dd>${escapeHtml(entry.meaning)}</dd></div>`}
@@ -3857,6 +3941,7 @@ function showWordLens(rowIndex, anchorEl = null, trackEncounter = true) {
       <button type="button" data-status="shaky">Still learning</button>
       <button type="button" data-status="unknown">Not yet</button>
     </div>
+    ${renderFrequencyCandidates(lexicalMatch)}
     <details class="debug-drawer">
       <summary>Debug</summary>
       <p>POS: ${escapeHtml(entry.pos)} / rank: ${escapeHtml(entry.targetRank)} / corpus: ${Math.round(entry.corpusFrequency || 0).toLocaleString()}</p>
@@ -3882,7 +3967,7 @@ function showWordLens(rowIndex, anchorEl = null, trackEncounter = true) {
       if (!result || lens.sourceRequest !== sourceRequest || lens.hidden) return;
       sourceSlot.innerHTML = window.PASSATO_SOURCE_LEXICON.render(result);
       // The first source definition is an anchor, not a claimed contextual match.
-      if(typeof sourceSlot.insertAdjacentHTML==='function') {
+      if(typeof sourceSlot.insertAdjacentHTML==='function' && !(result.row.batchId && result.row.sections.filter(s=>s.role==='grammatical').length>1)) {
         const first=result.row.sections.find(section=>section.role==='grammatical' && section.items.length)?.items[0]?.text;
         if(first){const full=document.createElement('details');full.className='study-source-details';full.innerHTML='<summary>All dictionary senses and sources</summary><dl>'+sourceSlot.innerHTML+'</dl>';sourceSlot.replaceChildren();sourceSlot.insertAdjacentHTML('beforeend','<dt>Dictionary meaning</dt><dd>'+escapeHtml(first)+'</dd><dd class="study-meaning-caveat">General meaning · context may differ.</dd>');sourceSlot.append(full);}
       }
@@ -3901,6 +3986,7 @@ function showWordLens(rowIndex, anchorEl = null, trackEncounter = true) {
   for (const button of lens.querySelectorAll('.lens-actions button')) {
     button.addEventListener('click',()=>markLearningStatus(row,button.dataset.status,button));
   }
+  bindFrequencyCandidates(lens,lexicalMatch);
   simplifyWordLens(lens);
   installStudyPane(lens,'word',rowIndex);
   if(trackEncounter)void recordLearningEncounter(row,'word-lens');
@@ -3997,7 +4083,7 @@ function hideEmojiLens() {
 }
 
 function hideWordLens() {
-  for (const selected of appEl.querySelectorAll('.is-help-selected')) selected.classList.remove('is-help-selected');
+  for (const selected of appEl.querySelectorAll('.is-help-selected')) { selected.classList.remove('is-help-selected'); selected.setAttribute('aria-expanded','false'); }
   const lens = appEl.querySelector("#wordLens");
   if (!lens) return;
   activeLensRowIndex = null;
@@ -4035,8 +4121,8 @@ function positionActiveBreakdown() {
 
 function positionWordLens(lens, anchorEl) {
   const viewportWidth = window.innerWidth;
-  for (const selected of appEl.querySelectorAll('.is-help-selected')) selected.classList.remove('is-help-selected');
-  if (anchorEl) anchorEl.classList.add('is-help-selected');
+  for (const selected of appEl.querySelectorAll('.is-help-selected')) { selected.classList.remove('is-help-selected'); selected.setAttribute('aria-expanded','false'); }
+  if (anchorEl) { anchorEl.classList.add('is-help-selected'); anchorEl.setAttribute('aria-expanded','true'); }
   if (viewportWidth >= 981) {
     lens.classList.remove('is-floating', 'is-sheet');
     lens.classList.add('is-docked');

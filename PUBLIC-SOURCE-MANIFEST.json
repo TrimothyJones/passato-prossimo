@@ -1,9 +1,9 @@
 {
   "format": "passato-prossimo-public-source-v1",
   "version": "0.6.0-alpha.3",
-  "generatedAt": "2026-11-08T19:19:58.918Z",
+  "generatedAt": "2026-12-07T20:07:25.719Z",
   "policy": "Explicit allowlist; raw corpora, installers, release archives, dependencies, local media, and secrets are excluded.",
-  "fileCount": 237,
+  "fileCount": 239,
   "files": [
     {
       "path": ".gitattributes",
@@ -102,8 +102,8 @@
     },
     {
       "path": "mobile/index.html",
-      "bytes": 2335,
-      "sha256": "192F120DCA7638890550A1877A45F1FBA33387273C2B90462FC08FAFA9E87F62"
+      "bytes": 2538,
+      "sha256": "264A20B6EB368E2B8A92C589FABCE4C69A43C32944C1F24158C72D273A6AD9E1"
     },
     {
       "path": "mobile/manifest.webmanifest",
@@ -132,8 +132,8 @@
     },
     {
       "path": "mobile/sw.js",
-      "bytes": 2662,
-      "sha256": "57A7D3BAB27C5E3C745759BE50885AEFAA09C28B920C589E0E7145AB0AEBBAAC"
+      "bytes": 2819,
+      "sha256": "0E7AC0EB071B7F82DB3656F72CD911117E32ED37355FEAEFE27187863D20515E"
     },
     {
       "path": "mobile/vendor/fflate-0.8.3.js",
@@ -252,8 +252,8 @@
     },
     {
       "path": "prototype-0.5-media-shell/app.js",
-      "bytes": 195779,
-      "sha256": "ED2B43F38D4C8550D0D1FE4FE4643EF706B759B9151C5217F1A78F63AABF17E4"
+      "bytes": 207778,
+      "sha256": "0FA7B57BF558EB1609E6B0C901CE58D405CA8EC7114A04261012177799511E9F"
     },
     {
       "path": "prototype-0.5-media-shell/data/italian-foundation.json",
@@ -681,6 +681,16 @@
       "sha256": "CA17D1B535DA0156A2E222FBB14567FB5F8B6FBC65673AA8760D4EDDA068F6D6"
     },
     {
+      "path": "prototype-0.5-media-shell/data/source-lexicon/coverage-batch-001.js",
+      "bytes": 64634,
+      "sha256": "4B2B2F5CA1FD37FFD126FF4EA6F440F6D2AC7318E5647611EB904615AAEDA98D"
+    },
+    {
+      "path": "prototype-0.5-media-shell/data/source-lexicon/reviewed-function-words.js",
+      "bytes": 2888,
+      "sha256": "A0BEFBAFB638F9122ADA2B24D6EF58EC34DB72CAA876203B1E87462A74879FC0"
+    },
+    {
       "path": "prototype-0.5-media-shell/docs/breakdown-system.md",
       "bytes": 1933,
       "sha256": "CADAE9CE10556754C14D65A14D6BD3293D4035340AE929AAC1F720381FB3CD7A"
@@ -902,8 +912,8 @@
     },
     {
       "path": "prototype-0.5-media-shell/index.html",
-      "bytes": 1469,
-      "sha256": "6591F84D35942C195816677F14332D178BF89C938D3B197C1493752D023B6D74"
+      "bytes": 1618,
+      "sha256": "0B2BBCBCDC3FC8C3D4ABBDE6EE2CA807CAB0B06932C82A198DE158F8482122FB"
     },
     {
       "path": "prototype-0.5-media-shell/italian-foundation.js",
@@ -937,8 +947,8 @@
     },
     {
       "path": "prototype-0.5-media-shell/reviewed-word-lens.js",
-      "bytes": 5035,
-      "sha256": "B8D5F3A2750F25B6C8B0A6A432BD0843C42E905E4A0678B42CC077D78FA73E7F"
+      "bytes": 7056,
+      "sha256": "1AD0D98255E10FA06B40B962779B2B8B054259F25BAE661519DB41667C3AAF57"
     },
     {
       "path": "prototype-0.5-media-shell/source-lexicon-index.js",
@@ -947,13 +957,13 @@
     },
     {
       "path": "prototype-0.5-media-shell/source-lexicon.js",
-      "bytes": 3126,
-      "sha256": "79F08C530E2590023E3651E0E87CA66A8316F5FD9AEDBE435ED9D3B550268E8D"
+      "bytes": 3323,
+      "sha256": "50EACD37E20B7E076833BC8E5CA57CFF65113C136859D571A16EDE27313D1284"
     },
     {
       "path": "prototype-0.5-media-shell/styles.css",
-      "bytes": 63483,
-      "sha256": "25D17329C884CA019DC4646B722D49447B50D39DCF00E318B4B93ACE6E67E1FA"
+      "bytes": 67156,
+      "sha256": "A26410C9D6FA3239786201196382129021F1BE374C44DD630BAB6855F3285984"
     },
     {
       "path": "prototype-0.5-media-shell/tools/test-breakdown.js",
@@ -1097,8 +1107,8 @@
     },
     {
       "path": "tools/serve-mobile.js",
-      "bytes": 4879,
-      "sha256": "94E1D94816C5D5B1FAC98CC7EF70CE468EF7D90B4164F1C4AD05BF09B16078A9"
+      "bytes": 5062,
+      "sha256": "61DC606CB0C2C0DA1AAA658FB28C751EEF7C109EC2C03B317495AA98EF35035C"
     },
     {
       "path": "tools/source-lexicon-store.js",
