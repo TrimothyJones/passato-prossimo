@@ -2396,6 +2396,26 @@ h2,
 .teacher-understand-copy, .teacher-words, .teacher-practice { padding:16px; }
 .teacher-understand-copy h3, .teacher-words h3, .teacher-practice h3 { margin:0 0 10px; font:1.18rem Georgia,serif; color:var(--marble); }
 .teacher-understand-copy p, .teacher-words p, .teacher-practice p { line-height:1.6; }
+.teacher-cercare-preview { padding: 16px; }
+.teacher-cercare-preview h3 { margin: 0 0 10px; color: var(--marble); }
+.teacher-cercare-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+}
+.teacher-cercare-examples article {
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+}
+.teacher-cercare-examples h4 { margin: 0; }
+.teacher-cercare-examples mark {
+  background: #d3efe3;
+  color: #152e25;
+  border-radius: 3px;
+  padding: 1px 3px;
+  box-decoration-break: clone;
+}
 .teacher-primary { width:100%; min-height:46px; border:0; border-radius:8px; background:#d6b57a; color:#211e18; font:inherit; font-weight:600; cursor:pointer; }
 .teacher-practice-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .teacher-practice-actions button { flex:1; min-height:44px; padding:8px; border:1px solid #89957d; border-radius:8px; color:var(--marble); background:#303b32; font:inherit; cursor:pointer; }

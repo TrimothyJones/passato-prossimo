@@ -51,6 +51,9 @@ allowedFiles.add('prototype-0.5-media-shell/source-lexicon.js');
 allowedFiles.add('prototype-0.5-media-shell/source-lexicon-index.js');
 allowedFiles.add('prototype-0.5-media-shell/data/source-lexicon/coverage-batch-001.js');
 allowedFiles.add('prototype-0.5-media-shell/data/source-lexicon/reviewed-function-words.js');
+for (const name of ['cercare-patterns', 'reviewed-constructions', 'reviewed-constructions-v2']) {
+  allowedFiles.add(`prototype-0.5-media-shell/data/source-lexicon/${name}.js`);
+}
 const sourceAssetRoot=path.join(root,'prototype-0.5-media-shell/data/source-lexicon');
 if(require('node:fs').existsSync(sourceAssetRoot))for(const version of require('node:fs').readdirSync(sourceAssetRoot)){
  if(!/^[a-f0-9]{24}$/.test(version))continue;

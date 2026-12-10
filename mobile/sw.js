@@ -1,4 +1,4 @@
-const CACHE_NAME = "passato-prossimo-mobile-v28";
+const CACHE_NAME = "passato-prossimo-mobile-v29";
 const APP_ASSETS = [
   "../learning/learning-store.js",
   "./",
@@ -30,6 +30,9 @@ const APP_ASSETS = [
   "../prototype-0.5-media-shell/source-lexicon-index.js",
   "../prototype-0.5-media-shell/data/source-lexicon/coverage-batch-001.js",
   "../prototype-0.5-media-shell/source-lexicon.js",
+  "../prototype-0.5-media-shell/data/source-lexicon/cercare-patterns.js",
+  "../prototype-0.5-media-shell/data/source-lexicon/reviewed-constructions.js",
+  "../prototype-0.5-media-shell/data/source-lexicon/reviewed-constructions-v2.js",
   "../prototype-0.5-media-shell/app.js"
 ];
 

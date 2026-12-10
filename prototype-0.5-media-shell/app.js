@@ -1314,6 +1314,7 @@ function speechStatusLabel() {
   if (!supportsSpeechReader()) return "Speech unavailable";
   if (speechState.status === "speaking") return `Reading sentence ${speechState.sentenceIndex + 1}`;
   if (speechState.status === "paused") return `Paused at sentence ${speechState.sentenceIndex + 1}`;
+  if (speechState.status === "error") return "Read aloud couldn’t start or continue. Try another voice.";
   return "Audio ready";
 }
 
@@ -1391,7 +1392,7 @@ function speakAnalyzedSentence(sentenceIndex, sessionId) {
   };
   utterance.onerror = (event) => {
     if (sessionId !== speechState.sessionId || event.error === "canceled" || event.error === "interrupted") return;
-    speechState.status = "idle";
+    speechState.status = "error";
     speechState.utterance = null;
     clearSpeechHighlight();
     updateSpeechControls();
@@ -3617,6 +3618,53 @@ function simplifyWordLens(lens) {
   const label=lens.querySelector('.lens-word > p');if(label)label.hidden=true;
 }
 
+const teacherCercareTargets = new Set(['cercare']);
+const teacherInfinitives = new Set([...dictionary.values()]
+  .filter(entry => entry.pos === 'verb' && /(?:are|ere|ire)$/u.test(entry.lemma))
+  .map(entry => entry.lemma));
+
+function renderCercarePreview(sentence) {
+  const flagger = window.PassatoReviewedConstructionsV2;
+  if (!flagger) return '';
+  const occurrences = flagger.classify(sentence, teacherCercareTargets, teacherInfinitives, {
+    isNoun: word => dictionary.get(word)?.pos === 'noun'
+  });
+  if (!occurrences.length) return '';
+
+  const examples = [
+    { sense: 'attempt', heading: 'Try to do something', cue: 'cercare di capire',
+      explanation: 'Di introduces another action.' },
+    { sense: 'seek', heading: 'Look for something', cue: 'cercare le chiavi',
+      explanation: 'The object names what someone is looking for.' }
+  ];
+  return occurrences.map(occurrence => {
+    const evidence = occurrence.evidence[0];
+    const supported = Boolean(evidence) && !occurrence.closerReview;
+    const span = evidence ?? occurrence.span;
+    const clue = sentence.slice(span.start, span.end);
+    const before = escapeHtml(sentence.slice(0, span.start));
+    const after = escapeHtml(sentence.slice(span.end));
+    const highlighted = before + '<mark>' + escapeHtml(clue) + '</mark>' + after;
+    let notice = '';
+    if (!supported) {
+      notice = evidence
+        ? '<p>Possible clue. Check how these words are used in the sentence.</p>'
+        : '<p>Possible form of <span lang="it">cercare</span>. The surrounding words did not establish a clear pattern.</p>';
+    }
+    const cards = examples.map(example => {
+      const selected = supported && occurrence.provisionalSense === example.sense;
+      return '<article><h4>' + example.heading + '</h4><p lang="it">' +
+        (selected ? highlighted : '<mark>' + example.cue + '</mark>') +
+        '</p><p>' + example.explanation + '</p><small>' +
+        (selected ? 'Clue in this sentence' : 'Reference example') + '</small></article>';
+    }).join('');
+    return '<section class="teacher-cercare-preview" aria-label="Two uses of cercare">' +
+      '<h3>Two uses of <span lang="it">cercare</span></h3>' + notice +
+      (supported ? '' : '<p lang="it">' + highlighted + '</p>') +
+      '<div class="teacher-cercare-examples">' + cards + '</div></section>';
+  }).join('');
+}
+
 function showBreakdown(scope, index, anchorEl = null, trackEncounter = true) {
   const panel = appEl.querySelector("#breakdownPanel");
   if (!panel) return;
@@ -3674,6 +3722,7 @@ function showBreakdown(scope, index, anchorEl = null, trackEncounter = true) {
       <div class="teacher-understand-copy"><h3>Something to notice</h3><p>${escapeHtml(teacherStartingPoint(teacherRequest))}</p>
         <button type="button" class="teacher-primary" data-start-practice>Try this sentence →</button>
       </div>
+      ${renderCercarePreview(sentence.text)}
       <section class="teacher-words"><h3>Word inspector</h3><p>Tap for possible meanings.</p>
         <div class="teacher-word-picker">${activeAnalysis.rows.filter(item => item.sentenceIndex === sentenceIndex).map((item,n)=>'<button type="button" data-teacher-word="'+n+'" aria-pressed="false">'+escapeHtml(item.token)+'</button>').join('')}</div>
         <div id="teacherWordResult" class="teacher-inspector" aria-live="polite"><p>Choose a word above to take a closer look.</p></div>
