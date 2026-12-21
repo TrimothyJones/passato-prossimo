@@ -21,6 +21,8 @@
     @media(max-width:850px){.hero{gap:32px;padding:60px 0}.hero h1{font-size:4rem}.paper{padding:25px}.italian{font-size:23px}.section-intro,.chapter{gap:32px}.faq-layout{gap:35px}.steps{gap:24px}}
     @media(max-width:620px){.wrap{width:calc(100% - 36px)}header{padding:21px 0;gap:12px}.brand{font-size:1.05rem}.brand-mark{width:33px;height:33px}nav{gap:0}nav .about-link{display:none}.nav-open{font-size:12px}.hero{grid-template-columns:1fr;padding:48px 0 38px;gap:36px}.hero h1{font-size:clamp(3.6rem,14vw,5.2rem)}.hero-copy>p:not(.eyebrow){font-size:1rem}.sample{padding-left:0}.sample:before{inset:12px 0 10px 12px;transform:none}.paper{padding:25px}.strip{flex-wrap:wrap;gap:9px 20px}.section{padding:55px 0}.section-intro,.steps,.chapter,.faq-layout{grid-template-columns:1fr;gap:24px}.section-intro{margin-bottom:30px}.step .number{margin-bottom:15px}.chapter{padding:28px 23px}.chapter h2{font-size:2.3rem}.closing{align-items:flex-start;flex-direction:column;padding:40px 0}.closing h2{font-size:2.4rem}footer{flex-direction:column;gap:18px}.actions{gap:18px}}
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+    .demo{border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);gap:clamp(24px,5vw,70px);align-items:center}.demo h2{margin-bottom:18px}.demo p:not(.eyebrow){color:var(--muted)}.demo-media{min-width:0;margin:0}.demo video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#15120f;border:1px solid var(--line);border-radius:4px}.demo video:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.demo figcaption{margin-top:12px}
+    @media(max-width:740px){.demo{grid-template-columns:minmax(0,1fr)}}
   </style>
 </head>
 <body>
@@ -36,7 +38,7 @@
     <p class="eyebrow">An Italian reading companion · Public alpha</p>
     <h1 id="hero-title">Stay with<br>the <em>story.</em></h1>
     <p>Read Italian that interests you. When a word slows you down, take a closer look—then find your way back to the page.</p>
-    <div class="actions"><a class="button" href="./mobile/">Open the reader <span aria-hidden="true">↗</span></a><a class="quiet" href="https://github.com/TrimothyJones/passato-prossimo/releases/tag/v0.6.0-alpha.3">Download for Windows ↗</a></div>
+    <div class="actions"><a class="button" href="./mobile/">Open the reader <span aria-hidden="true">↗</span></a><a class="quiet" href="#demo">Watch the 25-second demo</a><a class="quiet" href="https://github.com/TrimothyJones/passato-prossimo/releases/tag/v0.6.0-alpha.3">Download for Windows ↗</a></div>
     <p class="small">Free to try. No account needed. Built for curious readers.</p>
   </div>
   <figure class="sample">
@@ -55,6 +57,19 @@
   </figure>
 </section>
 <div class="strip"><span><strong>Italian first.</strong> Room to explore.</span><span><strong>Your books.</strong> Stored in your browser.</span><span><strong>A work in progress.</strong> Made with care.</span></div>
+<section class="section demo" id="demo" aria-labelledby="demo-title">
+  <div>
+    <p class="eyebrow">Web alpha demo · 25 seconds</p>
+    <h2 id="demo-title">Look up a word.<br>Keep reading.</h2>
+    <p id="demo-description">Tap <em lang="it">cercare</em> in Word Lens. Teacher explains why <em lang="it">cercare di capire</em> means “try to understand.” Close the panel and pick up at the same line.</p>
+  </div>
+  <figure class="demo-media">
+    <video controls playsinline preload="none" width="1440" height="810" poster="./assets/demo/passato-demo-poster.png" aria-labelledby="demo-title" aria-describedby="demo-description">
+      <source src="./assets/demo/passato-demo.mp4" type="video/mp4">
+    </video>
+    <figcaption class="small">Silent demo with on-screen text. <a href="./assets/demo/passato-demo.mp4">Open the MP4</a></figcaption>
+  </figure>
+</section>
 <section id="how-it-works" class="section" aria-labelledby="idea-title">
   <div class="section-intro"><div><p class="eyebrow">A little help, close to the text</p><h2 id="idea-title">Follow your curiosity.<br>Keep your place.</h2></div><p>Passato brings reading and language support together. You choose when to pause, what to explore, and when to keep going.</p></div>
   <div class="steps">

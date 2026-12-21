@@ -9,6 +9,12 @@ reading loop supports local TXT and EPUB books, article URLs, word and sentence
 Breakdown, text-to-speech, local audio/video, early YouTube playback, and manual
 export of a sanitized local testing report.
 
+## Watch the web alpha demo
+
+[![Watch the 25-second Passato Prossimo demo](assets/demo/passato-demo-poster.png)](https://trimothyjones.github.io/passato-prossimo/#demo)
+
+[Watch the 25-second demo](https://trimothyjones.github.io/passato-prossimo/#demo) or [open the reader](https://trimothyjones.github.io/passato-prossimo/mobile/).
+
 ## Streamlined Word Lens
 
 Word selection opens Word Lens by default. The shared study pane switches between
