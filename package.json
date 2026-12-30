@@ -25,7 +25,7 @@
     "make": "electron-forge make",
     "notices": "node tools/build-third-party-notices.js",
     "public:source": "node tools/build-public-source.js",
-    "test": "node tools/test-mobile-entry.js && node tools/test-mobile-importer.js && node prototype-0.5-media-shell/tools/test-platform-adapter.js && node prototype-0.5-media-shell/tools/test-media-shell.js && node prototype-0.5-media-shell/tools/test-breakdown.js && node tools/test-url-importer.js && npm run test:learning",
+    "test": "node tools/test-mobile-entry.js && npm run test:cercare && npm run test:constructions && npm run test:constructions:v2 && node tools/test-mobile-importer.js && node prototype-0.5-media-shell/tools/test-platform-adapter.js && node prototype-0.5-media-shell/tools/test-media-shell.js && node prototype-0.5-media-shell/tools/test-breakdown.js && node tools/test-url-importer.js && npm run test:learning",
     "build:reviewed-verbs": "node tools/build-reviewed-verbs.js",
     "test:reviewed-verbs": "node tools/test-reviewed-verbs.js",
     "trial:cercare": "node tools/trial-cercare-patterns.js",
