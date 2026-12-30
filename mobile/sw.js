@@ -1,4 +1,4 @@
-const CACHE_NAME = "passato-prossimo-mobile-v29";
+const CACHE_NAME = "passato-prossimo-mobile-v31";
 const APP_ASSETS = [
   "../learning/learning-store.js",
   "./",
@@ -26,6 +26,7 @@ const APP_ASSETS = [
   "../prototype-0.5-media-shell/word-lens-trial.js",
   "../prototype-0.5-media-shell/reviewed-verbs-data.js",
   "../prototype-0.5-media-shell/data/source-lexicon/reviewed-function-words.js",
+  "../prototype-0.5-media-shell/data/source-lexicon/reviewed-everyday.js",
   "../prototype-0.5-media-shell/reviewed-word-lens.js",
   "../prototype-0.5-media-shell/source-lexicon-index.js",
   "../prototype-0.5-media-shell/data/source-lexicon/coverage-batch-001.js",
@@ -48,7 +49,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys()
       .then((names) => Promise.all(
-        names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))
+        names.filter((name) => /^passato-prossimo-mobile-v\d+$/.test(name) && name !== CACHE_NAME).map((name) => caches.delete(name))
       ))
       .then(() => self.clients.claim())
   );
