@@ -6,9 +6,11 @@ const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 function loadInfinitives(){
  const bytes=fs.readFileSync(path.join(root,'prototype-0.2-lexical-coverage/core-dictionary.js'));const context={window:{}};
  vm.runInNewContext(bytes.toString('utf8'),context);
- return {infinitives:new Set(context.window.CORE_ITALIAN_DICTIONARY.filter(e=>e.pos==='verb'&&/(?:are|ere|ire)$/u.test(e.lemma)).map(e=>e.lemma)),lexiconSha256:hash(bytes)};
+ const entries = new Map(context.window.CORE_ITALIAN_DICTIONARY.map(entry => [entry.lemma, entry]));
+ const isNoun = word => entries.get(word)?.pos === 'noun';
+ return {isNoun, infinitives:new Set([...entries.values()].filter(e=>e.pos==='verb'&&/(?:are|ere|ire)$/u.test(e.lemma)).map(e=>e.lemma)),lexiconSha256:hash(bytes)};
 }
-function run(corpusPath){
+function run(corpusPath, { write = true } = {}){
  const {infinitives,lexiconSha256}=loadInfinitives();
  const batchBytes=fs.readFileSync(path.join(root,'prototype-0.5-media-shell/data/research/tatoeba-review-001.json'));
  const batch=JSON.parse(batchBytes),approved=new Map(batch.cases.map(c=>[String(c.source.sentenceId),c]));
@@ -29,7 +31,7 @@ function run(corpusPath){
  const summary={sentences:records.length,occurrences:records.reduce((n,r)=>n+r.grammar.occurrences.length,0),routine:records.filter(r=>!r.grammar.closerReview).length,closerReview:records.filter(r=>r.grammar.closerReview).length,groups:Object.fromEntries(Object.entries(grouped).map(([k,v])=>[k,v.length]))};
  const result={schemaVersion:1,ruleVersion:VERSION,createdAt:new Date().toISOString(),mode:corpusBytes?'corpus-routing-trial':'development-examples',lexiconSha256,sourceSha256:hash(corpusBytes||batchBytes),limitations:['Provisional grammar routing, not editorial validation or publication approval.','Exact cercare only; narrow object vocabulary and one explicit clitic mapping.','Core POS is form evidence, not proof of sentence-specific POS.','Four approved examples are development cases, not held-out evaluation.','Group counts can overlap for multiple occurrences.'],summary,grouped,closerReviewQueue:records.filter(r=>r.grammar.closerReview).map(r=>r.sentenceId),records};
  const name=corpusBytes?'cercare-pattern-corpus-trial.json':'cercare-pattern-trial.json';
- fs.writeFileSync(path.join(root,'prototype-0.5-media-shell/data/research',name),JSON.stringify(result,null,2)+'\n');
+ if (write) fs.writeFileSync(path.join(root,'prototype-0.5-media-shell/data/research',name),JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify({name,...summary},null,2));return result;
 }
 if(require.main===module)run(process.argv[2]);

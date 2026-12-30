@@ -31,5 +31,18 @@ for(const [text,sense,flagged] of examples){const r=classify(text,infinitives);a
 for(const text of ['Cerco di capire.','Devo ricercare la causa.','Voglio cercarlo.'])assert.equal(classify(text,infinitives).applicable,false);
 const both=classify('Devo cercare casa e cercare di capire.',infinitives);assert.deepEqual(both.groups,['seek','attempt']);assert.equal(both.occurrences.length,2);
 const crossing=classify('Devo cercare; dopo devo cercare di capire.',infinitives);assert.equal(crossing.occurrences[0].provisionalSense,'unresolved');assert.equal(crossing.occurrences[1].provisionalSense,'attempt');assert(crossing.closerReview);
-const file=path.resolve(__dirname,'../prototype-0.5-media-shell/data/research/tatoeba-review-001.json');const before=fs.readFileSync(file);const out=run();assert.equal(out.summary.routine,4);assert.equal(out.summary.groups.attempt,1);assert.equal(out.summary.groups.seek,3);assert(fs.readFileSync(file).equals(before),'Grammar must never edit editorial approval');assert(out.records.every(r=>r.editorial.status==='human-accepted'&&r.publication==='not-authorized-by-classification'));
-console.log('PASS: four development examples, boundary/negation/unknown-form counterexamples, multi-occurrence grouping, exact spans, and review separation.');
+console.log('PASS: cercare boundaries, negation, unknown forms, grouping and exact spans.');
+const file = path.resolve(__dirname, '../prototype-0.5-media-shell/data/research/tatoeba-review-001.json');
+if (fs.existsSync(file)) {
+  const before = fs.readFileSync(file);
+  const out = run(undefined, { write: false });
+  assert.equal(out.summary.routine, 4);
+  assert.equal(out.summary.groups.attempt, 1);
+  assert.equal(out.summary.groups.seek, 3);
+  assert(fs.readFileSync(file).equals(before), 'Grammar must never edit editorial approval');
+  assert(out.records.every(r => r.editorial.status === 'human-accepted' &&
+    r.publication === 'not-authorized-by-classification'));
+  console.log('PASS: four editorial development records and review separation.');
+} else {
+  console.log('SKIP: editorial fixture tatoeba-review-001.json excluded from public source.');
+}

@@ -10,7 +10,7 @@ async function run(input){
  const provider=read(),runtime=fs.readFileSync(path.join(root,'prototype-0.5-media-shell/reviewed-verbs-data.js'),'utf8');
  if(runtime!==serialize(provider))throw Error('Runtime provider differs from validated review records.');
  const inventoryEntries=provider.entries.filter(e=>e.review.status==='human-accepted-wording');
- const targets=new Set(inventoryEntries.map(e=>e.headword)),{infinitives,lexiconSha256}=loadInfinitives();
+ const targets=new Set(inventoryEntries.map(e=>e.headword)),{infinitives,isNoun,lexiconSha256}=loadInfinitives();
  for(const word of ['smettere','provare'])targets.add(word);
  const reviewPath=path.join(root,'prototype-0.5-media-shell/data/research/tatoeba-review-001.json');
  const reviewBytes=fs.readFileSync(reviewPath),review=JSON.parse(reviewBytes),known=new Map(review.cases.map(c=>[String(c.source.sentenceId),c]));
@@ -28,7 +28,7 @@ async function run(input){
   const [id,language,text,...extra]=line.split('\t');
   if(extra.length||!/^\d+$/.test(id)||language!=='ita'||text===undefined)throw Error('Invalid TSV row '+(summary.rows+1));
   summary.rows++;
-  const occurrences=classify(text,targets,infinitives);if(!occurrences.length)continue;
+  const occurrences=classify(text,targets,infinitives,{isNoun});if(!occurrences.length)continue;
   summary.matchedSentences++;summary.occurrences+=occurrences.length;
   summary[occurrences.some(o=>o.closerReview)?'closerReviewSentences':'routineSentences']++;
   const seen=new Set();
