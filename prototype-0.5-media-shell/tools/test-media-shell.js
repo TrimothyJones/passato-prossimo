@@ -412,7 +412,13 @@ for(const probe of passageFixtures.probes){
   assert(index>=0,probe.id);
   vm.runInContext('showWordLens('+index+')',context);
   const reviewed=elementStub.innerHTML.includes('Reviewed verb meaning');
-  assert.equal(reviewed,!['held','form-gap'].includes(probe.assessment),probe.id);
+  if (probe.id === 'inflection') {
+    assert(reviewed);
+    assert.match(elementStub.innerHTML, /Possible form of fare/);
+    assert.match(elementStub.innerHTML, /sentence meaning remain unresolved/);
+  } else {
+    assert.equal(reviewed,!['held','form-gap'].includes(probe.assessment),probe.id);
+  }
   if(probe.id==='passare-time')assert.match(elementStub.innerHTML,/spend \(time\)/);
   if(probe.id==='realizzare-awareness')assert.match(elementStub.innerHTML,/English-influenced meaning/);
   passageResults.push({case:probe.id,reviewedOverlay:reviewed,assessment:probe.assessment});
@@ -483,7 +489,30 @@ assert(!scoped.request.localEvidence.lexical.some(e=>e.token==='sentire'));
 assert.notEqual(scoped.before,scoped.after,'Evidence updates must invalidate teacher cache');
 assert.notEqual(scoped.before,scoped.oldKey,'Old contract cache must not win');
 assert.equal(JSON.stringify(context.window.PASSATO_REVIEWED_VERBS),originalReviewed,'Request must not mutate provider');
-for(const token of ['ribellare','ribellarsi','faccio']) {
+for (const token of ['faccio', 'Cerco', 'Cercherò']) {
+  context.targetToken = token;
+  const result = vm.runInContext(`(() => {
+    activeAnalysis = analyzeSection(targetToken + ' di capire.');
+    const row = activeAnalysis.rows[0];
+    const lexical = lexicalEvidenceForRow(row);
+    const guide = teacherLexicalGuides({localEvidence:{lexical:[{token:row.token,evidence:lexical}]}})[0];
+    return { lexical, guide };
+  })()`, context);
+  assert.equal(result.lexical.match, 'supported-lemma-candidate', token);
+  assert.equal(result.lexical.interpretation.selectedSenseId, null);
+  assert.equal(result.guide.lookup.matchedHeadword, token === 'faccio' ? 'fare' : 'cercare');
+  assert.equal(result.guide.token, token);
+  assert.equal(result.guide.uncertainty.sense, 'unresolved');
+}
+for (const token of ['Cerco', 'Cercherò', 'cerchi', 'stessa', 'stesso']) {
+  const api = context.window.PASSATO_REVIEWED_WORD_LENS;
+  const provider = context.window.PASSATO_REVIEWED_VERBS;
+  const ambiguous = api.resolve(provider, token, '', {ambiguity: {isAmbiguous: true}});
+  assert.equal(ambiguous.reviewed, null, token);
+  assert.equal(ambiguous.interpretation.selectedSenseId, null);
+  assert.equal(api.lookup(provider, token), null, token);
+}
+for(const token of ['ribellare','ribellarsi']) {
  context.targetToken=token;
  const evidence=vm.runInContext('activeAnalysis=analyzeSection(targetToken);wordEvidenceForBreakdown(activeAnalysis.rows[0])',context);
  assert.equal(evidence.lexical.reviewed,null,token);
@@ -592,7 +621,6 @@ async function testSourceIntegration(){
  show('fare');assert.equal(requests.length,4,'Reviewed words must not request the source fallback');
  elementStub.querySelector=originalQuery;console.log('Word Lens async source integration: precedence, stale requests, close and offline fallback PASS');
 }
-testSourceIntegration().catch(error=>{console.error(error);process.exitCode=1;});
 
 const practiceMarkup=vm.runInContext(`renderTeacherPractice('Voglio cercare di capire. <script>')`,context);
 assert.match(practiceMarkup,/____ cercare di capire/);
@@ -615,3 +643,48 @@ assert.match(contrastMarkup,/not saved or graded/);
 assert.match(contrastMarkup,/id="contextClue" aria-live="polite" hidden/);
 assert.match(contrastMarkup,/Reviewed meaning guide and sources/);
 console.log('Context laboratory: reviewed evidence, two authored contrasts and hidden initial explanation PASS');
+
+// Load the same supplements as both reader entry points after the verb-only tests.
+for (const name of ['reviewed-function-words', 'reviewed-everyday']) {
+  vm.runInContext(fs.readFileSync(path.join(prototypeDir,'data/source-lexicon',name+'.js'),'utf8'), context);
+}
+for (const [token, form, terms] of [
+  ['bambino','bambino',['little boy','breed of cat']],
+  ['donna','donna',['Woman','queen']],
+  ['grande','grande',['Big','greatness']],
+  ['primo','primo',['First','prime number']],
+  ['piano','piano',['plan','floor','Slowly','softly','more context']],
+  ['stessa','stesso',['Same','herself']],
+  ['stesso','stesso',['Same','himself','anyway']],
+  ['chiavi','chiave',['plural','house keys','clef','tonalità','tasti del pianoforte']],
+  ['chiave','chiave',['key','clef']]
+]) {
+  context.targetToken = token;
+  const result = vm.runInContext(`(() => {
+    activeAnalysis = analyzeSection(targetToken);
+    const row = activeAnalysis.rows[0];
+    const before = row.lemma;
+    showWordLens(0);
+    const evidence = lexicalEvidenceForRow(row);
+    const guide = teacherLexicalGuides({localEvidence:{lexical:[{token:row.token,evidence}]}})[0];
+    return {before, after:row.lemma, evidence, html:renderTeacherLexicalGuide(guide)};
+  })()`, context);
+  assert.equal(result.before, result.after);
+  assert.equal(result.evidence.match, 'exact-surface');
+  assert.equal(result.evidence.reviewed.dictionaryForm, form);
+  assert.equal(result.evidence.interpretation.selectedSenseId, null);
+  assert.equal(result.evidence.interpretation.selectedPos, null);
+  for (const term of terms) {
+    assert(elementStub.innerHTML.includes(term), token + ' lens ' + term);
+    assert(result.html.includes(term), token + ' teacher ' + term);
+  }
+  assert(result.html.includes('https://www.treccani.it/vocabolario/'+form+'/'));
+}
+for(const token of ['chiavini','stessamente','pianissimo','bambinone']){
+  const evidence=context.window.PASSATO_REVIEWED_WORD_LENS.resolve(context.window.PASSATO_REVIEWED_VERBS,token,'',
+    {lemma:'chiave',method:'known-form',confidence:1,ambiguity:{isAmbiguous:false}});
+  assert.equal(evidence.reviewed,null);
+}
+console.log('Everyday distinctions: exact surfaces, Teacher, Word Lens, source links and unresolved senses PASS');
+
+testSourceIntegration().catch(error=>{console.error(error);process.exitCode=1;});
