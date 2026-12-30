@@ -51,6 +51,7 @@ allowedFiles.add('prototype-0.5-media-shell/source-lexicon.js');
 allowedFiles.add('prototype-0.5-media-shell/source-lexicon-index.js');
 allowedFiles.add('prototype-0.5-media-shell/data/source-lexicon/coverage-batch-001.js');
 allowedFiles.add('prototype-0.5-media-shell/data/source-lexicon/reviewed-function-words.js');
+allowedFiles.add('prototype-0.5-media-shell/data/source-lexicon/reviewed-everyday.js');
 for (const name of ['cercare-patterns', 'reviewed-constructions', 'reviewed-constructions-v2']) {
   allowedFiles.add(`prototype-0.5-media-shell/data/source-lexicon/${name}.js`);
 }

@@ -119,9 +119,19 @@ assert.match(teacherExperiment.markup, /Simulated Italian teacher/);
 assert.match(teacherExperiment.markup, /controlled simulated response/);
 assert.ok(storage.get("prototype04TeacherNotes"));
 
-assert.equal(vm.runInContext("loadBreakdownMode()", context), true);
-vm.runInContext("breakdownMode = false; saveBreakdownMode();", context);
-assert.equal(storage.get("prototype04BreakdownMode"), "off");
+// The reader now opens Word Lens directly, even with an old saved mode.
+storage.set("prototype04BreakdownMode", "on");
+const handlers = {};
+const activations = [];
+context.target = { addEventListener(name, handler) { handlers[name] = handler; } };
+context.activate = () => activations.push("word");
+vm.runInContext("bindReaderTarget(target, activate, '#wordLens')", context);
+handlers.click({ stopPropagation() {} });
+handlers.pointerdown({ pointerType: "touch", clientX: 0, clientY: 10 });
+handlers.pointermove({ clientX: 0, clientY: 45 });
+handlers.click({ stopPropagation() {} });
+assert.deepEqual(activations, ["word"], "A scroll gesture must not open another lookup");
+assert.equal(storage.get("prototype04BreakdownMode"), "on");
 
 const browserBook = vm.runInContext(`
   createBrowserBookFromPreview({

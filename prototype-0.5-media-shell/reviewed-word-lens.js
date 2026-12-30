@@ -23,14 +23,17 @@
  function resolve(provider, token, fallbackMeaning = '', analysis = null) {
    // Dictionary navigation only: never rewrites the reader's lemma or learner identity.
    const exact = lookup(provider, token);
-   const candidate = analysis?.lemma;
-   const confidence = analysis?.baseConfidence ?? analysis?.confidence;
+   // These forms can lead to reviewed guidance without changing learning identity.
+   const explicitForm = !exact && analysis?.ambiguity?.isAmbiguous === false &&
+     ['cerco', 'cercherò'].includes(key(token));
+   const candidate = explicitForm ? 'cercare' : analysis?.lemma;
+   const confidence = explicitForm ? null : analysis?.baseConfidence ?? analysis?.confidence;
    const ambiguous = analysis?.ambiguity?.isAmbiguous !== false;
-   const method = analysis?.method;
+   const method = explicitForm ? 'explicit-form-table' : analysis?.method;
    const knownForm = ['known-exact-form','known-accented-form','known-form'].includes(method);
    const verbEnding = method === 'ending-guess' && /(?:are|ere|ire)$/.test(key(candidate));
-   const supported = !ambiguous && Number.isFinite(confidence) && confidence >= (knownForm ? .95 : .68)
-     && (knownForm || verbEnding) && key(candidate) !== key(token);
+   const supported = explicitForm || (!ambiguous && Number.isFinite(confidence) && confidence >= (knownForm ? .95 : .68)
+     && (knownForm || verbEnding) && key(candidate) !== key(token));
    const candidateEntry = supported ? lookup(provider, candidate) : null;
    const entry = exact || (candidateEntry?.exactOnly ? null : candidateEntry);
    const viaLemma = !exact && Boolean(entry);

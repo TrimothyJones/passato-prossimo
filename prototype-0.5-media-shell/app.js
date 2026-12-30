@@ -3332,9 +3332,10 @@ function renderBreakdownLexicalEvidence(lexical) {
     + ' · Snapshot ' + escapeHtml(reviewed.source.date) + '</p>'
     + '<p>Review: ' + escapeHtml(reviewed.review.status) + '. ' + escapeHtml(reviewed.review.scope)
     + ' Confidence: ' + escapeHtml(reviewed.confidence) + '. Register: ' + escapeHtml(reviewed.register.value) + '.</p>'
-    + '<details><summary>Original source senses · unreviewed for learners</summary><ul>'
+    + (reviewed.exactOnly ? window.PASSATO_REVIEWED_WORD_LENS.evidence(reviewed, {}) + '</details>' :
+    '<details><summary>Original source senses · unreviewed for learners</summary><ul>'
     + reviewed.senses.map(sense => '<li>' + escapeHtml(sense.definition.text) + '</li>').join('')
-    + '</ul></details></details>';
+    + '</ul></details></details>');
 }
 
 function renderBreakdownWord(row) {
@@ -3511,13 +3512,14 @@ function renderTeacherLexicalGuide(guide) {
     + '<details><summary>What still needs context?</summary><p>Possible lemma: ' + escapeHtml(guide.lemmaCandidate)
     + '. A lemma match does not confirm the grammatical use. No construction has been checked, and no sentence-specific sense has been selected.</p></details>'
     + (entry.supplementalSenses||[]).map(s=>'<p>'+escapeHtml(s.source.attribution)+' · '+escapeHtml(s.license.identifier)+' · '+escapeHtml(s.changes)+' <a href="'+escapeHtml(s.source.url)+'" target="_blank" rel="noopener noreferrer">Supplement source</a></p>').join('')
-    + '<details><summary>Source and original alternatives</summary><p>' + escapeHtml(entry.source.attribution)
+    + (entry.exactOnly ? window.PASSATO_REVIEWED_WORD_LENS.evidence(entry, {}) :
+    '<details><summary>Source and original alternatives</summary><p>' + escapeHtml(entry.source.attribution)
     + ' · ' + escapeHtml(entry.license.identifier) + ' · ' + escapeHtml(entry.source.date)
     + '</p><p>Accepted learner treatments; source definitions are not all individually human-reviewed. Source confidence: '
     + escapeHtml(entry.confidence) + '; register: ' + escapeHtml(entry.register.value)
     + '. These labels are not confidence in a sentence interpretation.</p><ul>'
     + entry.senses.map(sense => '<li>' + escapeHtml(sense.definition.text) + '</li>').join('')
-    + '</ul></details></section>';
+    + '</ul></details>') + '</section>';
 }
 
 function renderTeacherNote(note, fromCache = false) {
@@ -3963,7 +3965,7 @@ function showWordLens(rowIndex, anchorEl = null, trackEncounter = true) {
     </div>
     ${lexicalMatch.lookup?.note ? `<p class="lemma-candidate-note">${escapeHtml(lexicalMatch.lookup.note)}</p>` : ""}
     <dl>
-      <div><dt>Dictionary form</dt><dd>${escapeHtml(row.lemma)}</dd></div>
+      <div><dt>Dictionary form</dt><dd>${escapeHtml(reviewed?.dictionaryForm || lexicalMatch.lookup?.matchedHeadword || row.lemma)}</dd></div>
       ${reviewed ? window.PASSATO_REVIEWED_WORD_LENS.meaning(reviewed) : `<div data-legacy-meaning><dt>Meaning</dt><dd>${escapeHtml(entry.meaning)}</dd></div>`}
       ${!reviewed ? '<div id="sourceDictionaryMeanings" aria-live="polite"></div>' : ""}
       ${window.PASSATO_REVIEWED_WORD_LENS?.notes(reviewed) || ""}
